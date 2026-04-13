@@ -23,7 +23,14 @@ class DevelopmentConfig(DefaultConfig):
 
 class ProductionConfig(DefaultConfig):
     DEBUG = False
-
+    
+    @classmethod
+    def validate(cls):
+        """Lanza error si faltan variables críticas en producción."""
+        required = ['SECRET_KEY', 'JWT_SECRET_KEY', 'DATABASE_URL']
+        missing = [k for k in required if not os.getenv(k)]
+        if missing:
+            raise EnvironmentError(f"Variables de entorno faltantes: {missing}")
 
 class TestingConfig(DefaultConfig):
     TESTING = True

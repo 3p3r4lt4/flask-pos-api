@@ -3,7 +3,7 @@ from flask_restful import Api
 from flask_migrate import Migrate
 from flask_jwt_extended import JWTManager
 
-from app.extensions import db
+from app.extensions import db, jwt, migrate
 from app.models.productos import Producto
 from app.models.ventas import Venta
 from app.models.usuario import Usuario
@@ -18,8 +18,8 @@ def create_app(config_name="default"):
     app.config.from_object(f"app.config.{config_name.capitalize()}Config")
 
     db.init_app(app)
-    Migrate(app, db)
-    JWTManager(app)
+    jwt.init_app(app)        
+    migrate.init_app(app, db) 
 
     api = Api(app)
 

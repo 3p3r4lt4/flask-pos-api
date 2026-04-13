@@ -4,11 +4,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-LIMA_TZ = ZoneInfo("America/Lima")
-
-def now_lima() -> datetime:
-    """Retorna la hora actual en zona horaria de Lima (UTC-5), sin tzinfo para PostgreSQL."""
-    return datetime.now(LIMA_TZ).replace(tzinfo=None)
+from app.utils import now_lima
 
 
 

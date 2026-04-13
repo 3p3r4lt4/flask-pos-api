@@ -2,10 +2,7 @@ from app.extensions import db
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-LIMA_TZ = ZoneInfo("America/Lima")
-
-def now_lima():
-    return datetime.now(LIMA_TZ).replace(tzinfo=None)
+from app.utils import now_lima
 
 class Producto(db.Model):
     __tablename__ = "productos"

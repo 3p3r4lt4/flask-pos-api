@@ -33,26 +33,29 @@ class ProductoListResource(Resource):
             return {"message": "No se enviaron datos"}, 400
 
         nombre = data.get("nombre", "").strip()
-        precio = data.get("precio")
-        stock = data.get("stock", 0)
-
         if not nombre:
             return {"message": "El campo 'nombre' es requerido"}, 400
-        if precio is None or float(precio) < 0:
+
+        try:
+            precio = float(data.get("precio", 0))
+            stock = int(data.get("stock", 0))
+        except (ValueError, TypeError):
+            return {"message": "precio y stock deben ser numéricos"}, 400
+
+        if precio < 0:
             return {"message": "El campo 'precio' debe ser un número >= 0"}, 400
-        if int(stock) < 0:
+        if stock < 0:
             return {"message": "El stock no puede ser negativo"}, 400
 
-        producto = Producto(
+        producto = Producto(          # ✅ sin cast redundante
             nombre=nombre,
-            precio=float(precio),
-            stock=int(stock),
+            precio=precio,
+            stock=stock,
             categoria=data.get("categoria"),
         )
         db.session.add(producto)
         db.session.commit()
         db.session.refresh(producto)
-        
 
         return {
             "message": "Producto creado exitosamente",
@@ -63,8 +66,14 @@ class ProductoListResource(Resource):
 class ProductoDetailResource(Resource):
     @jwt_required()
     def get(self, producto_id: int):
-        """Obtiene un producto por ID."""
-        producto = Producto.query.get_or_404(producto_id)
+        """Obtiene un producto por ID. Admins ven inactivos también."""
+        claims = get_jwt()
+        if _require_admin(claims):
+            producto = Producto.query.get_or_404(producto_id)
+        else:
+            producto = Producto.query.filter_by(
+                id=producto_id, activo=True
+            ).first_or_404(description="Producto no encontrado o inactivo")
         return {"producto": producto.to_dict()}, 200
 
     @jwt_required()
@@ -79,21 +88,35 @@ class ProductoDetailResource(Resource):
         if not data:
             return {"message": "No se enviaron datos"}, 400
 
-        if "nombre" in data and data["nombre"].strip():
-            producto.nombre = data["nombre"].strip()
+        if "nombre" in data:                      # ✅ validación explícita
+            nombre = data["nombre"].strip()
+            if not nombre:
+                return {"message": "El campo 'nombre' no puede estar vacío"}, 400
+            producto.nombre = nombre
+
         if "precio" in data:
-            if float(data["precio"]) < 0:
+            try:
+                precio = float(data["precio"])
+            except (ValueError, TypeError):
+                return {"message": "precio debe ser numérico"}, 400
+            if precio < 0:
                 return {"message": "El precio no puede ser negativo"}, 400
-            producto.precio = float(data["precio"])
+            producto.precio = precio
+
         if "stock" in data:
-            if int(data["stock"]) < 0:
+            try:
+                stock = int(data["stock"])
+            except (ValueError, TypeError):
+                return {"message": "stock debe ser un entero"}, 400
+            if stock < 0:
                 return {"message": "El stock no puede ser negativo"}, 400
-            producto.stock = int(data["stock"])
+            producto.stock = stock
+
         if "categoria" in data:
             producto.categoria = data["categoria"]
 
         db.session.commit()
-        db.session.refresh(producto) 
+        db.session.refresh(producto)
 
         return {"message": "Producto actualizado", "producto": producto.to_dict()}, 200
 
